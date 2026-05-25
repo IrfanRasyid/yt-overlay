@@ -125,8 +125,11 @@ export default function WidgetOverlay() {
 
   // Poll the sync API to fetch updates from YouTube tab (for standalone overlay use)
   useEffect(() => {
+    const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    const syncUrl = isLocal ? '/api/sync' : 'http://localhost:5173/api/sync';
+
     const interval = setInterval(() => {
-      fetch('/api/sync')
+      fetch(syncUrl)
         .then(res => {
           if (!res.ok) throw new Error('API not available');
           return res.json();

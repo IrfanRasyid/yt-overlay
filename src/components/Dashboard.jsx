@@ -97,8 +97,11 @@ export default function Dashboard({ initialWidgetState, onWidgetStateChange }) {
 
   // Poll the sync API to fetch updates from YouTube tab
   useEffect(() => {
+    const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    const syncUrl = isLocal ? '/api/sync' : 'http://localhost:5173/api/sync';
+
     const interval = setInterval(() => {
-      fetch('/api/sync')
+      fetch(syncUrl)
         .then(res => {
           if (!res.ok) throw new Error('API not available');
           return res.json();
@@ -309,16 +312,21 @@ export default function Dashboard({ initialWidgetState, onWidgetStateChange }) {
     setTimeout(() => setCopied(false), 2000);
   };
 
+  const syncTargetOrigin = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+    ? window.location.origin
+    : 'http://localhost:5173';
+
   const userscriptCode = `// ==UserScript==
 // @name         Amuse Auto-Sync YouTube Widget
 // @namespace    http://tampermonkey.net/
-// @version      1.2
+// @version      1.5
 // @description  Sync currently playing YouTube/YouTube Music media with Amuse Neobrutalist Widget
 // @match        https://www.youtube.com/*
 // @match        https://music.youtube.com/*
 // @grant        GM_xmlhttpRequest
 // @connect      localhost
 // @connect      127.0.0.1
+// @connect      ${window.location.hostname}
 // @run-at       document-end
 // ==/UserScript==
 
@@ -391,7 +399,7 @@ export default function Dashboard({ initialWidgetState, onWidgetStateChange }) {
             // Bypasses browser iframe and connect-src CSP restrictions using TM's privileged API.
             GM_xmlhttpRequest({
                 method: "POST",
-                url: "${window.location.origin}/api/sync",
+                url: "${syncTargetOrigin}/api/sync",
                 data: JSON.stringify(state),
                 headers: {
                     "Content-Type": "application/json"
